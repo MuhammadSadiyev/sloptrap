@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_ZH.md)
 
-**Deterministic Rust + Tree-sitter diff gate that traps AI coding slop — with 0 LLM tokens.**
+**Deterministic Rust + Tree-sitter diff gate that traps AI coding slop — `9.9 ms` Stop hook on Linux, `26 ms` on macOS, `0 LLM tokens`.**
+
+![sloptrap terminal demo](assets/demo.gif)
 
 ```bash
 # 1. Zero-risk instant scorecard on your existing git history

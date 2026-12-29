@@ -2,7 +2,9 @@
 
 [English](README.md) | [简体中文](README_ZH.md)
 
-**确定性的 Rust + Tree-sitter diff 门禁工具，零 LLM Token 拦截 AI 编程垃圾代码（AI Slop）。**
+**确定性的 Rust + Tree-sitter diff 门禁工具，拦截 AI 编程垃圾代码（AI Slop）—— Linux Stop 钩子仅 `9.9 ms`，macOS `26 ms`，`0 LLM Token`。**
+
+![sloptrap 终端演示](assets/demo.gif)
 
 ```bash
 # 1. 零风险扫描现有 git 提交历史，立即生成体检报告

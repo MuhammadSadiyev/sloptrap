@@ -1,7 +1,7 @@
 use tree_sitter::Tree;
 
 use crate::diff::ChangedFile;
-use crate::lang::{Lang, is_comment_kind, is_in_rust_test_scope, node_text};
+use crate::lang::{Lang, is_comment_kind, is_in_rust_test_scope, is_test_file, node_text};
 use crate::rules::{Finding, Severity, overlaps_added, walk_tree};
 
 /// SL020: Blanket type/lint suppression bypass comments and attributes.
@@ -44,17 +44,27 @@ pub fn check_suppression_bypasses(
                 .chars()
                 .filter(|c| !c.is_whitespace())
                 .collect();
-            if matches!(
+            let is_blanket = matches!(
                 compact.as_str(),
                 "#[allow(warnings)]"
                     | "#![allow(warnings)]"
                     | "#[allow(clippy::all)]"
                     | "#![allow(clippy::all)]"
-                    | "#[allow(dead_code)]"
+            );
+            let is_unused_lint = matches!(
+                compact.as_str(),
+                "#[allow(dead_code)]"
                     | "#![allow(dead_code)]"
                     | "#[allow(unused)]"
                     | "#![allow(unused)]"
-            ) {
+            );
+            if is_unused_lint
+                && (is_test_file(&file.path, lang)
+                    || has_same_line_comment(source, node.start_position().row + 1))
+            {
+                return;
+            }
+            if is_blanket || is_unused_lint {
                 out.push(Finding::from_node(
                     "SL020",
                     "suppression-bypass",
@@ -69,6 +79,18 @@ pub fn check_suppression_bypasses(
             }
         }
     });
+}
+
+fn has_same_line_comment(source: &str, line_1based: usize) -> bool {
+    let Some(line) = source.lines().nth(line_1based.saturating_sub(1)) else {
+        return false;
+    };
+    let trimmed = line.trim();
+    if let Some(after) = trimmed.find(']') {
+        let rest = trimmed[after + 1..].trim();
+        return rest.starts_with("//") || rest.starts_with("/*");
+    }
+    false
 }
 
 fn match_suppression_comment(raw: &str, lang: Lang) -> Option<String> {

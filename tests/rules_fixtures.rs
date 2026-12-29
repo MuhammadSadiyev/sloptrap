@@ -906,3 +906,71 @@ fn part_a3_find_repo_root_supports_worktree_git_file() {
     .unwrap();
     assert_eq!(find_repo_root(&sub), Some(tmp.path().to_path_buf()));
 }
+
+// ============================================================
+// Real-world OSS audit false-positive regressions
+// ============================================================
+
+#[test]
+fn oss_audit_sl020_rust_allow_dead_code_test_and_justified() {
+    let cfg = Config::default();
+
+    // Integration test helper in tests/util.rs -> PASS
+    let test_helper = added_file(
+        "tests/util.rs",
+        "#[allow(dead_code)]\npub fn env(&mut self) {}\n",
+    );
+    assert!(scan(&[test_helper], &cfg).is_empty());
+
+    // Justified inline comment on dead_code/unused in prod -> PASS
+    let prod_justified = added_file(
+        "src/win.rs",
+        "#[allow(dead_code)] // unused on Windows\npub fn helper() {}\n#[allow(unused)] // feature-gated\npub fn h2() {}\n",
+    );
+    assert!(scan(&[prod_justified], &cfg).is_empty());
+
+    // Bare dead_code & blanket allow(warnings) in prod -> ERROR
+    let prod_bad = added_file(
+        "src/bad.rs",
+        "#[allow(dead_code)]\npub fn a() {}\n#[allow(warnings)] // even with comment\npub fn b() {}\n",
+    );
+    let f = scan(&[prod_bad], &cfg);
+    assert_eq!(
+        ids(&f),
+        vec![("SL020", Severity::Error), ("SL020", Severity::Error)]
+    );
+}
+
+#[test]
+fn oss_audit_sl001_js_void_and_cleanup_catch() {
+    let cfg = Config::default();
+
+    // Idiomatic fire-and-forget `void ...catch(() => {})` & cleanup verbs -> PASS
+    let ok = added_file(
+        "src/stream.ts",
+        r#"
+export function stop(res: Response, listener: () => void) {
+  void Promise.resolve(listener()).catch(() => {});
+  res.body?.cancel().catch(() => {});
+  stream.close().catch(() => {});
+}
+"#,
+    );
+    assert!(scan(&[ok], &cfg).is_empty());
+
+    // Genuine swallowed error `catch {}` and non-cleanup `.catch(() => {})` -> ERROR
+    let bad = added_file(
+        "src/client.ts",
+        r#"
+export function load() {
+  try { JSON.parse("{}"); } catch {}
+  fetch("/api").catch(() => {});
+}
+"#,
+    );
+    let f = scan(&[bad], &cfg);
+    assert_eq!(
+        ids(&f),
+        vec![("SL001", Severity::Error), ("SL001", Severity::Error)]
+    );
+}

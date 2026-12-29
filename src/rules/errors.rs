@@ -277,7 +277,67 @@ fn is_empty_promise_catch(call: Node<'_>, source: &[u8], allow_commented: bool) 
     if body.kind() != "statement_block" {
         return false;
     }
+    // Allow explicit fire-and-forget `void promise.catch(() => {})`
+    if is_void_discarded(call, source) {
+        return false;
+    }
+    // Allow idiomatic resource teardown/cleanup calls like `res.body?.cancel().catch(() => {})`
+    if is_cleanup_promise_object(func, source) {
+        return false;
+    }
     is_empty_brace_block(body) && !(allow_commented && has_comment_in_node(body, source))
+}
+
+fn is_void_discarded(call: Node<'_>, source: &[u8]) -> bool {
+    let mut cur = call.parent();
+    while let Some(p) = cur {
+        if p.kind() == "parenthesized_expression" {
+            cur = p.parent();
+            continue;
+        }
+        if p.kind() == "unary_expression"
+            && let Some(op) = p.child_by_field_name("operator")
+        {
+            return node_text(op, source).trim() == "void";
+        }
+        break;
+    }
+    false
+}
+
+fn is_cleanup_promise_object(catch_member: Node<'_>, source: &[u8]) -> bool {
+    let Some(obj) = catch_member.child_by_field_name("object") else {
+        return false;
+    };
+    if obj.kind() != "call_expression" {
+        return false;
+    }
+    let Some(inner_fn) = obj.child_by_field_name("function") else {
+        return false;
+    };
+    let method = if inner_fn.kind() == "member_expression" {
+        inner_fn
+            .child_by_field_name("property")
+            .map(|p| node_text(p, source).trim())
+            .unwrap_or("")
+    } else {
+        node_text(inner_fn, source).trim()
+    };
+    matches!(
+        method,
+        "cancel"
+            | "close"
+            | "destroy"
+            | "abort"
+            | "end"
+            | "dispose"
+            | "release"
+            | "unlock"
+            | "disconnect"
+            | "cleanup"
+            | "unlink"
+            | "rm"
+    )
 }
 
 fn is_python_noop_block(block: Node<'_>, source: &[u8]) -> bool {

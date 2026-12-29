@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,12 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-musl
             pkg: linux-x64
             ext: ""
             archive: tar.gz
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: aarch64-unknown-linux-gnu
             pkg: linux-arm64
             ext: ""
@@ -79,7 +80,7 @@ jobs:
 
   github-release:
     needs: build-binaries
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -90,8 +91,11 @@ jobs:
         run: |
           cd artifacts
           sha256sum sloptrap-*.tar.gz sloptrap-*.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
-      - uses: softprops/action-gh-release@v2
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
         with:
           files: |
             artifacts/sloptrap-*.tar.gz
@@ -100,7 +104,7 @@ jobs:
 
   publish-npm:
     needs: build-binaries
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,17 +116,29 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Prepare @sloptrap/* platform packages
+      - name: Prepare @sloptrap/* platform packages & dry-run launcher
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.1.0-dryrun"
+          fi
           node packages/npm/build-platform-pkgs.mjs "$VERSION" artifacts
+          # Verify root launcher works with generated linux-x64 platform package
+          TMPDIR="$(mktemp -d)"
+          mkdir -p "$TMPDIR/node_modules/@sloptrap"
+          cp -r packages/npm/dist/linux-x64 "$TMPDIR/node_modules/@sloptrap/linux-x64"
+          cp -r packages/npm/sloptrap "$TMPDIR/sloptrap"
+          node "$TMPDIR/sloptrap/bin/sloptrap.js" --version
+          rm -rf "$TMPDIR"
 
-      - name: Publish npm packages (when NPM_TOKEN is configured)
+      - name: Publish @sloptrap/* packages first, then sloptrap root (tags + NPM_TOKEN only)
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "NPM_TOKEN not set; skipping npm publish (dry-run build succeeded)."
+            echo "NPM_TOKEN not set; skipping npm publish."
             exit 0
           fi
           for pkgdir in packages/npm/dist/*; do
@@ -137,12 +153,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            args: --release --out dist --strip --interpreter python3
+          - os: ubuntu-22.04
+            manylinux: auto
           - os: macos-latest
-            args: --release --out dist --strip --interpreter python3
+            manylinux: ""
           - os: windows-latest
-            args: --release --out dist --strip --interpreter python
+            manylinux: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -153,14 +169,19 @@ jobs:
         with:
           working-directory: packages/pypi
           command: build
-          args: ${{ matrix.args }}
-      - name: Upload wheel to PyPI (when PYPI_API_TOKEN is configured)
+          args: --release --out dist --strip
+          manylinux: ${{ matrix.manylinux }}
+      - name: Verify built wheel exists
+        shell: bash
+        run: ls -lh packages/pypi/dist/*.whl
+      - name: Upload wheel to PyPI (tags + PYPI_API_TOKEN only)
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
         run: |
           if [ -z "$PYPI_API_TOKEN" ]; then
-            echo "PYPI_API_TOKEN not set; skipping PyPI upload (wheel built successfully)."
+            echo "PYPI_API_TOKEN not set; skipping PyPI upload."
             exit 0
           fi
           pip install --quiet twine
