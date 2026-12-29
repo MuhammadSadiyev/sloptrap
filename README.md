@@ -12,7 +12,7 @@ npx sloptrap audit --commits 30
 sloptrap init
 ```
 
-Works across **TypeScript/TSX, JavaScript/JSX, Python, Rust, and Go**. Single `8.27 MB` native binary. MIT licensed.
+Works across **TypeScript/TSX, JavaScript/JSX, Python, Rust, and Go**. Single `7.7–8.6 MB` native binary. MIT licensed.
 
 | Agent | Install target | Start snapshot | Stop gate | Protocol |
 |---|---|---|---|---|
@@ -112,15 +112,18 @@ SL040 = "warn"
 
 ## Benchmarks (500-file multi-language repo)
 
-Measured with the `release` build (`8.27 MB`, `lto = true`, `codegen-units = 1`, `strip = true`) on Windows (`x86_64-pc-windows-gnu`), **median of 5 runs** (after 1 warmup run) on a synthetic git repository with 500 prod files (125 TS, 125 Python, 125 Rust, 125 Go), 30 commits, and 5 modified/added files:
+Measured with [`scripts/bench_500.py`](scripts/bench_500.py) on GitHub Actions release builds (`lto = true`, `codegen-units = 1`, `strip = true`), **median of 5 runs** (after 1 warmup) on a synthetic git repository with 500 prod files (125 TS, 125 Python, 125 Rust, 125 Go), 30 commits, and 5 modified/added files:
 
-| Command | Wall-clock median | Internal median | Notes |
-|---|---:|---:|---|
-| `sloptrap hook claude --event start` | `179.3 ms` | — | Clean tree; skips Tree-sitter completely (dominated by Windows `git.exe` spawn) |
-| `sloptrap hook claude --event stop` | `389.2 ms` | — | 5 changed files, blocking-only (`SL040` skipped) |
-| `sloptrap check` (cold `SL040` cache) | `529.2 ms` | — | Indexes all 500 prod files into incremental disk cache |
-| `sloptrap check` (warm `SL040` cache) | `472.4 ms` | `399.0 ms` | Reuses cached `(path, mtime, size)` AST hashes |
-| `sloptrap audit --commits 30` | `646.6 ms` | `563.0 ms` | 1 `git log --raw` + 1 `git cat-file --batch`, parallel Myers diff & AST |
+| Scenario | Linux (`x86_64`, `8.46 MB`) | macOS (`arm64`, `7.73 MB`) | Windows (`x86_64`, `8.58 MB`) |
+|---|---:|---:|---:|
+| `hook start` (clean 500-file tree) | **`4.7 ms`** | **`12.8 ms`** | `38.4 ms` |
+| `hook stop` (5 files TS/Py/Go, no batch) | **`9.9 ms`** | **`26.3 ms`** | `77.0 ms` |
+| `hook stop` (incl. Rust, `cat-file --batch`) | **`11.9 ms`** | **`33.3 ms`** | `108.4 ms` |
+| `check` (cold `SL040` cache) | `95.2 ms` (`92 ms` int) | `59.8 ms` (`55 ms` int) | `197.8 ms` (`189 ms` int) |
+| `check` (warm `SL040` cache) | **`17.8 ms`** (`15 ms` int) | **`37.3 ms`** (`33 ms` int) | `120.4 ms` (`113 ms` int) |
+| `audit --commits 30` | `115.9 ms` (`113 ms` int) | **`90.7 ms`** (`86 ms` int) | `179.2 ms` (`171 ms` int) |
+
+*Hook stop runs blocking-only rules (`SL040` skipped) and skips `git cat-file --batch` whenever no test or Rust file is modified.*
 
 ---
 

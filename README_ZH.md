@@ -12,7 +12,7 @@ npx sloptrap audit --commits 30
 sloptrap init
 ```
 
-支持 **TypeScript/TSX、JavaScript/JSX、Python、Rust 和 Go**。单个 `8.27 MB` 原生二进制文件，MIT 开源协议。
+支持 **TypeScript/TSX、JavaScript/JSX、Python、Rust 和 Go**。单个 `7.7–8.6 MB` 原生二进制文件，MIT 开源协议。
 
 | Agent | 写入配置 | Start 快照 | Stop 门禁 | 阻断协议 |
 |---|---|---|---|---|
@@ -90,15 +90,18 @@ sloptrap rules                           # 查看全部规则及默认级别
 
 ## 基准测试（500 文件多语言仓库）
 
-在 Windows（`x86_64-pc-windows-gnu`）上使用 `release` 构建（`8.27 MB`，`lto = true`，`codegen-units = 1`，`strip = true`）测试：500 个生产文件（TS/Python/Rust/Go 各 125 个）、30 个提交、5 个改动文件，预热 1 次后取 **5 次运行中位数**：
+使用 [`scripts/bench_500.py`](scripts/bench_500.py) 在 GitHub Actions `release` 构建（`lto = true`、`codegen-units = 1`、`strip = true`）上实测：500 个生产文件（TS/Python/Rust/Go 各 125 个）、30 个提交、5 个改动文件，预热 1 次后取 **5 次运行中位数**：
 
-| 命令 | 总耗时中位数 | 内部耗时中位数 | 说明 |
-|---|---:|---:|---|
-| `sloptrap hook claude --event start` | `179.3 ms` | — | 干净工作区，完全跳过 Tree-sitter（主要为 Windows `git.exe` 启动开销） |
-| `sloptrap hook claude --event stop` | `389.2 ms` | — | 5 个改动文件，仅运行阻断规则（跳过 `SL040`） |
-| `sloptrap check`（冷 `SL040` 缓存） | `529.2 ms` | — | 首次建立 500 个生产文件的增量 AST 索引缓存 |
-| `sloptrap check`（热 `SL040` 缓存） | `472.4 ms` | `399.0 ms` | 复用 `(path, mtime, size)` 缓存哈希 |
-| `sloptrap audit --commits 30` | `646.6 ms` | `563.0 ms` | 1 次 `git log --raw` + 1 次 `git cat-file --batch`，并行 Myers diff 与 AST |
+| 场景 | Linux (`x86_64`, `8.46 MB`) | macOS (`arm64`, `7.73 MB`) | Windows (`x86_64`, `8.58 MB`) |
+|---|---:|---:|---:|
+| `hook start`（干净 500 文件工作区） | **`4.7 ms`** | **`12.8 ms`** | `38.4 ms` |
+| `hook stop`（5 个 TS/Py/Go 文件，无 batch） | **`9.9 ms`** | **`26.3 ms`** | `77.0 ms` |
+| `hook stop`（含 Rust，`cat-file --batch`） | **`11.9 ms`** | **`33.3 ms`** | `108.4 ms` |
+| `check`（冷 `SL040` 缓存） | `95.2 ms`（内部 `92 ms`） | `59.8 ms`（内部 `55 ms`） | `197.8 ms`（内部 `189 ms`） |
+| `check`（热 `SL040` 缓存） | **`17.8 ms`**（内部 `15 ms`） | **`37.3 ms`**（内部 `33 ms`） | `120.4 ms`（内部 `113 ms`） |
+| `audit --commits 30` | `115.9 ms`（内部 `113 ms`） | **`90.7 ms`**（内部 `86 ms`） | `179.2 ms`（内部 `171 ms`） |
+
+*`hook stop` 仅运行阻断规则（跳过 `SL040`）；未修改测试文件或 Rust 文件时完全跳过 `git cat-file --batch`。*
 
 ---
 
