@@ -47,8 +47,10 @@ npx sloptrap audit --commits 30
 # Or install globally
 npm install -g sloptrap        # Node.js >= 18
 uvx sloptrap audit --commits 30 # Python native wheel (maturin)
-cargo install sloptrap         # From source (Rust 1.90+)
+cargo install sloptrap          # From source (Rust 1.90+)
 ```
+
+Prebuilt binaries and `SHA256SUMS.txt` are also available on [GitHub Releases](https://github.com/MuhammadSadiyev/sloptrap/releases) (Linux x64/arm64, macOS arm64/x64, Windows x64).
 
 ---
 

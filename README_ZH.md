@@ -50,6 +50,8 @@ uvx sloptrap audit --commits 30 # Python 原生 wheel（maturin）
 cargo install sloptrap          # 从源码编译（Rust 1.90+）
 ```
 
+也可在 [GitHub Releases](https://github.com/MuhammadSadiyev/sloptrap/releases) 直接下载预编译二进制文件与 `SHA256SUMS.txt`（支持 Linux x64/arm64、macOS arm64/x64、Windows x64）。
+
 ---
 
 ## 常用命令
