@@ -738,14 +738,9 @@ fn is_local_var_position(node: Node<'_>, lang: Lang) -> bool {
     }
 
     // Preserve object key names in JS/TS/Python.
-    if lang.is_js_or_ts()
+    !(lang.is_js_or_ts()
         && parent.kind() == "pair"
         && parent
             .child_by_field_name("key")
-            .is_some_and(|k| k.id() == node.id())
-    {
-        return false;
-    }
-
-    true
+            .is_some_and(|k| k.id() == node.id()))
 }
