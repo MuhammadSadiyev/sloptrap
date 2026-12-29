@@ -1,0 +1,9 @@
+/target/
+node_modules/
+dist/
+packages/npm/dist/
+packages/pypi/dist/
+.DS_Store
+Thumbs.db
+*.swp
+*.bak
