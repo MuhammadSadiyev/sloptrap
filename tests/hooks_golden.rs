@@ -444,6 +444,31 @@ fn golden_init_idempotent_jsonc_team_and_remove() {
     assert!(oc_plugin.contains("new Map<string, number>()"));
     assert!(oc_plugin.contains("session.execution.failed"));
     assert!(oc_plugin.contains("session.execution.interrupted"));
+    assert!(!oc_plugin.contains(": any"));
+
+    // Self-dogfood check: sloptrap must report zero findings on its own generated OpenCode plugin.
+    let self_check = Command::new(bin())
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--path",
+            repo.path().to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    let self_json: Value = serde_json::from_slice(&self_check.stdout).unwrap();
+    let plugin_findings: Vec<&Value> = self_json["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["path"] == ".opencode/plugins/sloptrap.ts")
+        .collect();
+    assert!(
+        plugin_findings.is_empty(),
+        "expected zero findings on generated OpenCode plugin, got: {plugin_findings:?}"
+    );
+
     assert!(repo.path().join(".git/hooks/pre-commit").is_file());
 
     let rem = Command::new(bin())

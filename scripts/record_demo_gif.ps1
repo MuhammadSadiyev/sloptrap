@@ -167,16 +167,9 @@ prompt() {
   printf "%b~/demo-app%b %b$%b " "$BLUE" "$RESET" "$GREEN" "$RESET"
 }
 
-type_cmd() {
-  local cmd="$1"
-  local i=0
-  local len=${#cmd}
-  while [ "$i" -lt "$len" ]; do
-    printf '%s' "${cmd:$i:2}"
-    sleep 0.02
-    i=$((i + 2))
-  done
-  sleep 0.15
+paste_cmd() {
+  printf '%s' "$1"
+  sleep 0.45
   printf '\n'
 }
 
@@ -188,7 +181,7 @@ prompt
 sleep 0.35
 
 # Scene 1: Audit 15 real commits (command stays visible at row 1 on 24-row terminal)
-type_cmd "sloptrap audit --commits 15"
+paste_cmd "sloptrap audit --commits 15"
 sloptrap audit --commits 15
 echo "STEP1=$?" >> "__SH_LOG__"
 sleep 3.0
@@ -197,7 +190,7 @@ sleep 3.0
 clear
 prompt
 sleep 0.2
-type_cmd "sloptrap init --agents claude,cursor,opencode"
+paste_cmd "sloptrap init --agents claude,cursor,opencode"
 sloptrap init --agents claude,cursor,opencode
 echo "STEP2=$?" >> "__SH_LOG__"
 sleep 1.8
@@ -205,7 +198,7 @@ sleep 1.8
 echo ""
 prompt
 sleep 0.2
-type_cmd "sloptrap check"
+paste_cmd "sloptrap check"
 sloptrap check
 rc=$?
 echo "STEP3=$rc" >> "__SH_LOG__"

@@ -5,7 +5,7 @@ Set Width 920
 Set Height 520
 Set Padding 20
 Set Theme "TokyoNight"
-Set TypingSpeed 25ms
+Set TypingSpeed 0ms
 
 # Scene 1: Audit recent git history
 Type "sloptrap audit --commits 15"

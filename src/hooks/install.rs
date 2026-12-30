@@ -681,9 +681,22 @@ function normPath(p: unknown): string {
   return typeof p === "string" ? p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() : "";
 }
 
+interface OpenCodeEvent {
+  type?: string;
+  data?: { sessionID?: string };
+  properties?: { sessionID?: string };
+  location?: { directory?: string };
+}
+
+interface OpenCodeContext {
+  location?: { directory?: string };
+  event?: { subscribe?: (opts: { signal: AbortSignal }) => AsyncIterable<OpenCodeEvent> };
+  session?: { prompt?: (input: { sessionID: string; text: string }) => Promise<unknown> };
+}
+
 export default {
   id: "sloptrap",
-  async setup(ctx: any) {
+  async setup(ctx: OpenCodeContext) {
     const projectDir = String(ctx?.location?.directory ?? "");
     const projectNorm = normPath(projectDir);
     const PENDING_FIX_TTL_MS = 120_000;
