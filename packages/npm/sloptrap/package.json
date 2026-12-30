@@ -1,7 +1,7 @@
 {
   "name": "sloptrap",
   "version": "0.1.1",
-  "description": "Deterministic Rust + tree-sitter diff gate that traps AI coding slop in milliseconds with 0 LLM tokens.",
+  "description": "Stop AI coding agents from hiding errors, deleting test assertions, or adding @ts-ignore.",
   "license": "MIT",
   "repository": {
     "type": "git",

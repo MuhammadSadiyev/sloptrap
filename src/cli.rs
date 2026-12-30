@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 #[command(
     name = "sloptrap",
     version,
-    about = "Deterministic Rust + tree-sitter diff gate that traps AI coding slop in milliseconds."
+    about = "Stop AI coding agents from hiding errors, deleting test assertions, or adding @ts-ignore."
 )]
 pub struct Cli {
     #[command(subcommand)]
