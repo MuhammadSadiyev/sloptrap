@@ -1,0 +1,47 @@
+name: Smoke Install
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published version to smoke-test (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0"
+        type: string
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Verify live npx sloptrap (--version & audit)
+        shell: bash
+        run: |
+          VER="${{ inputs.version || '0.1.0' }}"
+          OUT="$(npx --yes "sloptrap@${VER}" --version | tr -d '\r')"
+          echo "npx --version => $OUT"
+          echo "$OUT" | grep -Fx "sloptrap ${VER}"
+          npx --yes "sloptrap@${VER}" audit --commits 5
+
+      - name: Verify live uvx sloptrap (--version)
+        shell: bash
+        run: |
+          VER="${{ inputs.version || '0.1.0' }}"
+          OUT="$(uvx "sloptrap==${VER}" --version | tr -d '\r')"
+          echo "uvx --version => $OUT"
+          echo "$OUT" | grep -Fx "sloptrap ${VER}"
