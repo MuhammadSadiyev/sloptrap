@@ -41,7 +41,7 @@ AI 编程 Agent 很少留下语法错误，但经常引入**静默缺陷**：空
 ## 安装
 
 ```bash
-# 直接运行（基于 @sloptrap/* optionalDependencies 原生二进制，无 postinstall 脚本）
+# 直接运行（基于 sloptrap-<os>-<arch> optionalDependencies 原生二进制，无 postinstall 脚本）
 npx sloptrap audit --commits 30
 
 # 全局安装

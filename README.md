@@ -41,7 +41,7 @@ Coding agents rarely leave syntax errors — they leave **silent failures**: swa
 ## Install
 
 ```bash
-# Run without installing (uses platform-specific @sloptrap/* optionalDependencies)
+# Run without installing (uses platform-specific sloptrap-<os>-<arch> optionalDependencies)
 npx sloptrap audit --commits 30
 
 # Or install globally

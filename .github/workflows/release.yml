@@ -116,7 +116,7 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Prepare @sloptrap/* platform packages & dry-run launcher
+      - name: Prepare sloptrap-* platform packages & dry-run launcher
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
@@ -124,15 +124,16 @@ jobs:
             VERSION="0.1.0-dryrun"
           fi
           node packages/npm/build-platform-pkgs.mjs "$VERSION" artifacts
+          npm pack packages/npm/dist/root --dry-run
           # Verify root launcher works with generated linux-x64 platform package
           TMPDIR="$(mktemp -d)"
-          mkdir -p "$TMPDIR/node_modules/@sloptrap"
-          cp -r packages/npm/dist/linux-x64 "$TMPDIR/node_modules/@sloptrap/linux-x64"
-          cp -r packages/npm/sloptrap "$TMPDIR/sloptrap"
+          mkdir -p "$TMPDIR/node_modules"
+          cp -r packages/npm/dist/sloptrap-linux-x64 "$TMPDIR/node_modules/sloptrap-linux-x64"
+          cp -r packages/npm/dist/root "$TMPDIR/sloptrap"
           node "$TMPDIR/sloptrap/bin/sloptrap.js" --version
           rm -rf "$TMPDIR"
 
-      - name: Publish @sloptrap/* packages first, then sloptrap root (tags + NPM_TOKEN only)
+      - name: Publish sloptrap-* platform packages first, then sloptrap root (tags + NPM_TOKEN only)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -141,10 +142,10 @@ jobs:
             echo "NPM_TOKEN not set; skipping npm publish."
             exit 0
           fi
-          for pkgdir in packages/npm/dist/*; do
+          for pkgdir in packages/npm/dist/sloptrap-*; do
             npm publish "$pkgdir" --access public
           done
-          npm publish packages/npm/sloptrap --access public
+          npm publish packages/npm/dist/root --access public
 
   publish-pypi:
     needs: github-release

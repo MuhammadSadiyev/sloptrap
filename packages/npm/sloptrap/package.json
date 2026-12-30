@@ -8,20 +8,39 @@
     "url": "https://github.com/MuhammadSadiyev/sloptrap.git"
   },
   "homepage": "https://github.com/MuhammadSadiyev/sloptrap",
+  "bugs": {
+    "url": "https://github.com/MuhammadSadiyev/sloptrap/issues"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "linter",
+    "tree-sitter",
+    "rust",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini",
+    "opencode",
+    "hooks",
+    "diff"
+  ],
   "bin": {
     "sloptrap": "bin/sloptrap.js"
   },
   "files": [
-    "bin/sloptrap.js"
+    "bin/sloptrap.js",
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@sloptrap/linux-x64": "0.1.0",
-    "@sloptrap/linux-arm64": "0.1.0",
-    "@sloptrap/darwin-arm64": "0.1.0",
-    "@sloptrap/darwin-x64": "0.1.0",
-    "@sloptrap/win32-x64": "0.1.0"
+    "sloptrap-linux-x64": "0.1.0",
+    "sloptrap-linux-arm64": "0.1.0",
+    "sloptrap-darwin-arm64": "0.1.0",
+    "sloptrap-darwin-x64": "0.1.0",
+    "sloptrap-win32-x64": "0.1.0"
   }
 }
