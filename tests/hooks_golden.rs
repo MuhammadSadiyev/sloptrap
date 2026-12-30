@@ -440,6 +440,10 @@ fn golden_init_idempotent_jsonc_team_and_remove() {
     assert!(oc_plugin.contains("session.execution.started"));
     assert!(oc_plugin.contains("session.execution.succeeded"));
     assert!(oc_plugin.contains("ctx.session.prompt"));
+    assert!(oc_plugin.contains("PENDING_FIX_TTL_MS"));
+    assert!(oc_plugin.contains("new Map<string, number>()"));
+    assert!(oc_plugin.contains("session.execution.failed"));
+    assert!(oc_plugin.contains("session.execution.interrupted"));
     assert!(repo.path().join(".git/hooks/pre-commit").is_file());
 
     let rem = Command::new(bin())

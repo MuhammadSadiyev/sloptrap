@@ -37,7 +37,7 @@ pub fn check_swallowed_errors(
                             bytes,
                             lang,
                             "empty catch {} block",
-                            "Handle or rethrow the error, or add a comment explaining why it is ignored",
+                            "Handle, log, or rethrow the error instead of swallowing it",
                         ));
                     }
                 } else if node.kind() == "call_expression"
@@ -52,7 +52,7 @@ pub fn check_swallowed_errors(
                         bytes,
                         lang,
                         "empty .catch(() => {}) handler",
-                        "Log/rethrow in .catch() or add a comment explaining why failure is ignored",
+                        "Handle, log, or rethrow the error instead of swallowing it",
                     ));
                 }
             }
@@ -73,7 +73,7 @@ pub fn check_swallowed_errors(
                             bytes,
                             lang,
                             "empty except handler (pass/...)",
-                            "Handle or re-raise the exception, or add a comment explaining why it is ignored",
+                            "Handle, log, or rethrow the error instead of swallowing it",
                         ));
                     }
                 }
@@ -95,7 +95,7 @@ pub fn check_swallowed_errors(
                         bytes,
                         lang,
                         "empty `if err != nil {}` block",
-                        "Return/log the error, or add a comment explaining why it is ignored",
+                        "Handle, log, or rethrow the error instead of swallowing it",
                     ));
                 }
             }
@@ -116,7 +116,7 @@ pub fn check_swallowed_errors(
                         bytes,
                         lang,
                         "empty `Err(_) => {}` match arm",
-                        "Propagate/log the error, or add a comment explaining why it is ignored",
+                        "Handle, log, or rethrow the error instead of swallowing it",
                     ));
                 }
             }

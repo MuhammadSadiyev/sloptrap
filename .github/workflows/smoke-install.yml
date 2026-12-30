@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Published version to smoke-test (e.g. 0.1.0)"
+        description: "Published version to smoke-test (e.g. 0.1.1)"
         required: false
-        default: "0.1.0"
+        default: "0.1.1"
         type: string
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
       - name: Verify live npx sloptrap (--version & audit)
         shell: bash
         run: |
-          VER="${{ inputs.version || '0.1.0' }}"
+          VER="${{ inputs.version || '0.1.1' }}"
           OUT="$(npx --yes "sloptrap@${VER}" --version | tr -d '\r')"
           echo "npx --version => $OUT"
           echo "$OUT" | grep -Fx "sloptrap ${VER}"
@@ -41,7 +41,7 @@ jobs:
       - name: Verify live uvx sloptrap (--version)
         shell: bash
         run: |
-          VER="${{ inputs.version || '0.1.0' }}"
+          VER="${{ inputs.version || '0.1.1' }}"
           OUT="$(uvx "sloptrap==${VER}" --version | tr -d '\r')"
           echo "uvx --version => $OUT"
           echo "$OUT" | grep -Fx "sloptrap ${VER}"

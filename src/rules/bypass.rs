@@ -30,7 +30,7 @@ pub fn check_suppression_bypasses(
                     bytes,
                     lang,
                     evidence,
-                    "Fix the underlying type/lint error or scope the suppression to a specific rule with a reason",
+                    "Fix the underlying type/lint error instead of suppressing it",
                 ));
             }
             return;
@@ -74,7 +74,7 @@ pub fn check_suppression_bypasses(
                     bytes,
                     lang,
                     format!("blanket Rust lint suppression `{compact}`"),
-                    "Fix the warning or allow only a narrowly justified lint",
+                    "Fix the underlying type/lint error instead of suppressing it",
                 ));
             }
         }

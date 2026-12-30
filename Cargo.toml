@@ -1,6 +1,6 @@
 [package]
 name = "sloptrap"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Deterministic Rust + tree-sitter diff gate that traps AI coding slop in milliseconds with 0 LLM tokens."

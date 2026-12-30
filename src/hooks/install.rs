@@ -686,8 +686,9 @@ export default {
   async setup(ctx: any) {
     const projectDir = String(ctx?.location?.directory ?? "");
     const projectNorm = normPath(projectDir);
+    const PENDING_FIX_TTL_MS = 120_000;
     const localSessions = new Set<string>();
-    const pendingFixSessions = new Set<string>();
+    const pendingFixSessions = new Map<string, number>();
     const abort = new AbortController();
 
     if (ctx?.event?.subscribe) {
@@ -717,22 +718,42 @@ export default {
               }
 
               if (type === "session.execution.started") {
-                if (pendingFixSessions.delete(sessionId)) {
-                  // Preserve original turn baseline during a sloptrap-triggered fix turn.
-                  continue;
+                const pendingAt = pendingFixSessions.get(sessionId);
+                if (pendingAt !== undefined) {
+                  pendingFixSessions.delete(sessionId);
+                  if (Date.now() - pendingAt <= PENDING_FIX_TTL_MS) {
+                    // Preserve original turn baseline during a sloptrap-triggered fix turn.
+                    continue;
+                  }
                 }
                 runSloptrap("start", { session_id: sessionId, cwd: projectDir });
               } else if (type === "session.execution.succeeded" || type === "session.idle") {
                 const res = runSloptrap("stop", { session_id: sessionId, cwd: projectDir });
                 if (res.status === 2 && res.stderr && ctx?.session?.prompt) {
-                  pendingFixSessions.add(sessionId);
-                  await ctx.session.prompt({
-                    sessionID: sessionId,
-                    text: `sloptrap detected blocking issues in your diff. Fix them now:\n${res.stderr}`,
-                  });
+                  const now = Date.now();
+                  if (pendingFixSessions.size > 32) {
+                    for (const [k, ts] of pendingFixSessions) {
+                      if (now - ts > PENDING_FIX_TTL_MS) pendingFixSessions.delete(k);
+                    }
+                  }
+                  pendingFixSessions.set(sessionId, now);
+                  try {
+                    await ctx.session.prompt({
+                      sessionID: sessionId,
+                      text: `sloptrap detected blocking issues in your diff. Fix them now:\n${res.stderr}`,
+                    });
+                  } catch {
+                    pendingFixSessions.delete(sessionId);
+                  }
                 } else {
                   pendingFixSessions.delete(sessionId);
                 }
+              } else if (
+                type === "session.execution.failed" ||
+                type === "session.execution.interrupted" ||
+                type === "session.error"
+              ) {
+                pendingFixSessions.delete(sessionId);
               }
             } catch {
               // fail-open per event
@@ -744,7 +765,10 @@ export default {
       })();
     }
 
-    return () => abort.abort();
+    return () => {
+      pendingFixSessions.clear();
+      abort.abort();
+    };
   },
 };
 "#;

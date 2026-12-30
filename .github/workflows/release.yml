@@ -10,8 +10,39 @@ permissions:
   contents: write
 
 jobs:
+  verify-version:
+    name: verify version parity
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cargo.toml, pyproject.toml, package.json, and git tag match
+        shell: bash
+        run: |
+          CARGO_VER="$(sed -nE 's/^version = "([^"]+)"/\1/p' Cargo.toml | head -n1)"
+          PYPI_VER="$(sed -nE 's/^version = "([^"]+)"/\1/p' packages/pypi/pyproject.toml | head -n1)"
+          NPM_INFO="$(node -e '
+            const p = require("./packages/npm/sloptrap/package.json");
+            const deps = Object.entries(p.optionalDependencies || {});
+            const mismatch = deps.filter(([, v]) => v !== p.version);
+            if (mismatch.length) {
+              console.error("optionalDependencies mismatch:", mismatch);
+              process.exit(1);
+            }
+            console.log(p.version);
+          ')"
+          echo "Cargo=$CARGO_VER PyPI=$PYPI_VER npm=$NPM_INFO ref=$GITHUB_REF"
+          test -n "$CARGO_VER"
+          test "$CARGO_VER" = "$PYPI_VER"
+          test "$CARGO_VER" = "$NPM_INFO"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            echo "Tag=$TAG_VER"
+            test "$CARGO_VER" = "$TAG_VER"
+          fi
+
   build-binaries:
     name: build ${{ matrix.pkg }}
+    needs: verify-version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -121,7 +152,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
-            VERSION="0.1.0-dryrun"
+            VERSION="0.1.1-dryrun"
           fi
           node packages/npm/build-platform-pkgs.mjs "$VERSION" artifacts
           npm pack packages/npm/dist/root --dry-run

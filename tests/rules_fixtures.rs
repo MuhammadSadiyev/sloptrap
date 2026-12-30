@@ -974,3 +974,42 @@ export function load() {
         vec![("SL001", Severity::Error), ("SL001", Severity::Error)]
     );
 }
+
+#[test]
+fn anti_reward_hacking_sl001_and_sl020_fix_messages() {
+    let cfg = Config::default();
+    let files = vec![
+        added_file(
+            "src/a.ts",
+            "try { work(); } catch {}\nfetch('/x').catch(() => {});\n// @ts-ignore\nconst x = 1;\n",
+        ),
+        added_file("src/a.py", "try:\n    work()\nexcept:\n    pass\n"),
+        added_file("src/a.go", "package p\nfunc f() { if err != nil {} }\n"),
+        added_file(
+            "src/a.rs",
+            "#[allow(warnings)]\nfn f(r: Result<(), ()>) { match r { Err(_) => {}, Ok(()) => {} } }\n",
+        ),
+    ];
+    let findings = scan(&files, &cfg);
+    let sl001: Vec<_> = findings.iter().filter(|f| f.rule_id == "SL001").collect();
+    let sl020: Vec<_> = findings.iter().filter(|f| f.rule_id == "SL020").collect();
+    assert_eq!(sl001.len(), 5, "expected 5 SL001 findings: {sl001:?}");
+    assert_eq!(sl020.len(), 2, "expected 2 SL020 findings: {sl020:?}");
+
+    for f in sl001 {
+        assert_eq!(
+            f.action,
+            "Handle, log, or rethrow the error instead of swallowing it"
+        );
+        let lower = f.action.to_ascii_lowercase();
+        assert!(!lower.contains("comment") && !lower.contains("ignore"));
+    }
+    for f in sl020 {
+        assert_eq!(
+            f.action,
+            "Fix the underlying type/lint error instead of suppressing it"
+        );
+        let lower = f.action.to_ascii_lowercase();
+        assert!(!lower.contains("scope") && !lower.contains("reason") && !lower.contains("allow"));
+    }
+}

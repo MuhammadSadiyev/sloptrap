@@ -1,6 +1,6 @@
 {
   "name": "sloptrap",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic Rust + tree-sitter diff gate that traps AI coding slop in milliseconds with 0 LLM tokens.",
   "license": "MIT",
   "repository": {
@@ -37,10 +37,10 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "sloptrap-linux-x64": "0.1.0",
-    "sloptrap-linux-arm64": "0.1.0",
-    "sloptrap-darwin-arm64": "0.1.0",
-    "sloptrap-darwin-x64": "0.1.0",
-    "@sloptrap/win32-x64": "0.1.0"
+    "sloptrap-linux-x64": "0.1.1",
+    "sloptrap-linux-arm64": "0.1.1",
+    "sloptrap-darwin-arm64": "0.1.1",
+    "sloptrap-darwin-x64": "0.1.1",
+    "@sloptrap/win32-x64": "0.1.1"
   }
 }
