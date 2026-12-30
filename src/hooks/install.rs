@@ -59,6 +59,7 @@ impl InstallTarget {
 #[derive(Debug, Default)]
 pub struct InitSummary {
     pub messages: Vec<String>,
+    pub warnings: Vec<String>,
 }
 
 /// Detects coding agents present in the repo or user environment without creating directories.
@@ -103,12 +104,18 @@ pub fn detect_agents(repo_root: &Path) -> Vec<InstallTarget> {
     found
 }
 
+/// Returns true if a `sloptrap` executable is currently discoverable on `PATH`.
+pub fn sloptrap_in_path() -> bool {
+    command_exists("sloptrap")
+}
+
 fn command_exists(name: &str) -> bool {
     let Some(path_var) = std::env::var_os("PATH") else {
         return false;
     };
     for dir in std::env::split_paths(&path_var) {
-        if dir.join(name).is_file() {
+        let candidate = dir.join(name);
+        if is_executable_file(&candidate) {
             return true;
         }
         #[cfg(target_os = "windows")]
@@ -121,6 +128,19 @@ fn command_exists(name: &str) -> bool {
         }
     }
     false
+}
+
+#[cfg(unix)]
+fn is_executable_file(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path)
+        .map(|m| m.is_file() && (m.permissions().mode() & 0o111 != 0))
+        .unwrap_or(false)
+}
+
+#[cfg(not(unix))]
+fn is_executable_file(path: &Path) -> bool {
+    path.is_file()
 }
 
 /// Resolves `--agents` selector (`auto`, `all`, or comma-separated list).
@@ -180,6 +200,16 @@ pub fn run_init(
         if let Some(m) = msg {
             summary.messages.push(m);
         }
+    }
+    if !remove && !sloptrap_in_path() {
+        summary.warnings.push(
+            "warning: `sloptrap` was not found on PATH; installed hooks invoke `sloptrap` directly and will fail or fail-open until installed globally."
+                .to_string(),
+        );
+        summary.warnings.push(
+            "Install globally for 10ms hooks: npm i -g sloptrap | uv tool install sloptrap | cargo install sloptrap"
+                .to_string(),
+        );
     }
     Ok(summary)
 }
@@ -292,7 +322,7 @@ fn install_target(
             atomic_write(&path, OPENCODE_PLUGIN.as_bytes())
                 .map_err(|e| format!("failed to write {rel}: {e}"))?;
             Ok(Some(format!(
-                "opencode -> {rel} (chat.message + tool.execute.before + session.idle)"
+                "opencode -> {rel} (session.execution.started + session.execution.succeeded)"
             )))
         }
         InstallTarget::Git => {
@@ -628,7 +658,7 @@ fn set_executable(path: &Path) {
 fn set_executable(_path: &Path) {}
 
 const OPENCODE_PLUGIN: &str = r#"// managed-by: sloptrap
-// Zero-dependency fail-open plugin for OpenCode (chat.message + tool.execute.before + session.idle).
+// Zero-dependency fail-open plugin for OpenCode v2 (event.subscribe + session.prompt).
 import { spawnSync } from "node:child_process";
 
 function runSloptrap(event: "start" | "stop", payload: Record<string, unknown>): { status: number; stderr: string } {
@@ -647,50 +677,74 @@ function runSloptrap(event: "start" | "stop", payload: Record<string, unknown>):
   }
 }
 
-export const SloptrapPlugin = async ({ client, directory }: { client: any; directory: string }) => {
-  const snapshotted = new Set<string>();
+function normPath(p: unknown): string {
+  return typeof p === "string" ? p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() : "";
+}
 
-  return {
-    "chat.message": async (input: any) => {
-      try {
-        const sessionId = String(input?.sessionID ?? "default");
-        snapshotted.add(sessionId);
-        runSloptrap("start", { session_id: sessionId, cwd: directory });
-      } catch {
-        // fail-open
-      }
-    },
-    "tool.execute.before": async (input: any) => {
-      try {
-        const sessionId = String(input?.sessionID ?? "default");
-        if (!snapshotted.has(sessionId)) {
-          snapshotted.add(sessionId);
-          runSloptrap("start", { session_id: sessionId, cwd: directory });
+export default {
+  id: "sloptrap",
+  async setup(ctx: any) {
+    const projectDir = String(ctx?.location?.directory ?? "");
+    const projectNorm = normPath(projectDir);
+    const localSessions = new Set<string>();
+    const pendingFixSessions = new Set<string>();
+    const abort = new AbortController();
+
+    if (ctx?.event?.subscribe) {
+      void (async () => {
+        try {
+          for await (const ev of ctx.event.subscribe({ signal: abort.signal })) {
+            try {
+              const type = String(ev?.type ?? "");
+              const sessionId = String(ev?.data?.sessionID ?? ev?.properties?.sessionID ?? "");
+              const evDir = String(ev?.location?.directory ?? "");
+              if (!sessionId) continue;
+
+              // Only handle sessions belonging to this plugin's project directory.
+              if (evDir && projectNorm && normPath(evDir) === projectNorm) {
+                localSessions.add(sessionId);
+              }
+              if (projectNorm && evDir && normPath(evDir) !== projectNorm) {
+                continue;
+              }
+              if (!localSessions.has(sessionId)) {
+                if (type === "session.inbox.enqueued" || type === "session.execution.started") {
+                  if (!evDir && projectDir) {
+                    localSessions.add(sessionId);
+                  }
+                }
+                if (!localSessions.has(sessionId)) continue;
+              }
+
+              if (type === "session.execution.started") {
+                if (pendingFixSessions.delete(sessionId)) {
+                  // Preserve original turn baseline during a sloptrap-triggered fix turn.
+                  continue;
+                }
+                runSloptrap("start", { session_id: sessionId, cwd: projectDir });
+              } else if (type === "session.execution.succeeded" || type === "session.idle") {
+                const res = runSloptrap("stop", { session_id: sessionId, cwd: projectDir });
+                if (res.status === 2 && res.stderr && ctx?.session?.prompt) {
+                  pendingFixSessions.add(sessionId);
+                  await ctx.session.prompt({
+                    sessionID: sessionId,
+                    text: `sloptrap detected blocking issues in your diff. Fix them now:\n${res.stderr}`,
+                  });
+                } else {
+                  pendingFixSessions.delete(sessionId);
+                }
+              }
+            } catch {
+              // fail-open per event
+            }
+          }
+        } catch {
+          // aborted on unload / fail-open
         }
-      } catch {
-        // fail-open
-      }
-    },
-    event: async ({ event }: { event: any }) => {
-      try {
-        if (event?.type !== "session.idle") return;
-        const sessionId = String(event?.properties?.sessionID ?? event?.properties?.sessionId ?? "default");
-        const res = runSloptrap("stop", { session_id: sessionId, cwd: directory });
-        snapshotted.delete(sessionId);
-        if (res.status === 2 && res.stderr && client?.session?.prompt) {
-          await client.session.prompt({
-            path: { id: sessionId },
-            body: {
-              prompt: `sloptrap detected blocking issues in your diff:\n${res.stderr}`,
-            },
-          });
-        }
-      } catch {
-        // fail-open
-      }
-    },
-  };
+      })();
+    }
+
+    return () => abort.abort();
+  },
 };
-
-export default SloptrapPlugin;
 "#;

@@ -433,6 +433,13 @@ fn golden_init_idempotent_jsonc_team_and_remove() {
     assert!(repo.path().join(".cursor/hooks.json").is_file());
     assert!(repo.path().join(".gemini/settings.json").is_file());
     assert!(repo.path().join(".opencode/plugins/sloptrap.ts").is_file());
+    let oc_plugin =
+        std::fs::read_to_string(repo.path().join(".opencode/plugins/sloptrap.ts")).unwrap();
+    assert!(oc_plugin.contains("id: \"sloptrap\""));
+    assert!(oc_plugin.contains("setup(ctx"));
+    assert!(oc_plugin.contains("session.execution.started"));
+    assert!(oc_plugin.contains("session.execution.succeeded"));
+    assert!(oc_plugin.contains("ctx.session.prompt"));
     assert!(repo.path().join(".git/hooks/pre-commit").is_file());
 
     let rem = Command::new(bin())
@@ -479,4 +486,88 @@ fn state_ttl_cleanup_removes_only_expired_files() {
     );
     assert!(fresh.is_file());
     assert!(stale.is_file());
+}
+
+#[test]
+fn golden_init_warns_when_sloptrap_not_on_path() {
+    let repo = init_repo();
+    let empty_path = TempDir::new().unwrap();
+
+    let out = Command::new(bin())
+        .args([
+            "init",
+            "--agents",
+            "claude",
+            "--path",
+            repo.path().to_str().unwrap(),
+        ])
+        .env("PATH", empty_path.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(repo.path().join(".claude/settings.local.json").is_file());
+
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains(
+            "Install globally for 10ms hooks: npm i -g sloptrap | uv tool install sloptrap | cargo install sloptrap"
+        ),
+        "expected global install warning in stderr, got: {stderr:?}"
+    );
+}
+
+#[test]
+fn golden_init_no_warning_when_sloptrap_on_path_or_remove() {
+    let repo = init_repo();
+    let bin_dir = Path::new(bin()).parent().unwrap();
+
+    let out = Command::new(bin())
+        .args([
+            "init",
+            "--agents",
+            "claude",
+            "--path",
+            repo.path().to_str().unwrap(),
+        ])
+        .env("PATH", bin_dir)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        !stderr.contains("not found on PATH"),
+        "unexpected PATH warning when sloptrap is on PATH: {stderr:?}"
+    );
+
+    let empty_path = TempDir::new().unwrap();
+    let rem = Command::new(bin())
+        .args([
+            "init",
+            "--remove",
+            "--agents",
+            "claude",
+            "--path",
+            repo.path().to_str().unwrap(),
+        ])
+        .env("PATH", empty_path.path())
+        .output()
+        .unwrap();
+    assert!(
+        rem.status.success(),
+        "{}",
+        String::from_utf8_lossy(&rem.stderr)
+    );
+    let rem_stderr = String::from_utf8_lossy(&rem.stderr);
+    assert!(
+        !rem_stderr.contains("Install globally"),
+        "unexpected install warning on --remove: {rem_stderr:?}"
+    );
 }

@@ -7,10 +7,11 @@
 ![sloptrap terminal demo](assets/demo.gif)
 
 ```bash
-# 1. Zero-risk instant scorecard on your existing git history
+# 1. Zero-install audit (5s scorecard)
 npx sloptrap audit --commits 30
 
-# 2. Auto-detect installed coding agents and wire Start/Stop hooks
+# 2. Global install for 10ms hooks + init
+npm i -g sloptrap
 sloptrap init
 ```
 
@@ -22,7 +23,7 @@ Works across **TypeScript/TSX, JavaScript/JSX, Python, Rust, and Go**. Single `7
 | **Codex CLI** | `.codex/hooks.json` | `UserPromptSubmit` | `Stop` | `{"decision":"block","reason":"..."}` |
 | **Cursor** | `.cursor/hooks.json` | `beforeSubmitPrompt` | `stop` | `{"followup_message":"..."}` |
 | **Gemini CLI** | `.gemini/settings.json` | `BeforeAgent` | `AfterAgent` | `{"decision":"deny","reason":"..."}` |
-| **OpenCode** | `.opencode/plugins/sloptrap.ts` | `chat.message` / `tool.execute.before` | `session.idle` | `exit 2` -> `client.session.prompt` |
+| **OpenCode** | `.opencode/plugins/sloptrap.ts` | `session.execution.started` | `session.execution.succeeded` | `exit 2` -> `ctx.session.prompt` |
 | **Git** | `.git/hooks/pre-commit` | — | `pre-commit` | `sloptrap check --staged` |
 
 ---
@@ -41,13 +42,17 @@ Coding agents rarely leave syntax errors — they leave **silent failures**: swa
 ## Install
 
 ```bash
-# Run without installing (uses platform-specific sloptrap-<os>-<arch> optionalDependencies)
+# Zero-install audit (5s scorecard, no global bin)
 npx sloptrap audit --commits 30
+uvx sloptrap audit --commits 30
 
-# Or install globally
-npm install -g sloptrap        # Node.js >= 18
-uvx sloptrap audit --commits 30 # Python native wheel (maturin)
-cargo install sloptrap          # From source (Rust 1.90+)
+# Global install for 10ms persistent hooks
+npm i -g sloptrap          # Node.js >= 18
+uv tool install sloptrap   # Python native wheel
+cargo install sloptrap     # From source (Rust)
+
+# Then wire Start/Stop hooks in your repo
+sloptrap init
 ```
 
 Prebuilt binaries and `SHA256SUMS.txt` are also available on [GitHub Releases](https://github.com/MuhammadSadiyev/sloptrap/releases) (Linux x64/arm64, macOS arm64/x64, Windows x64).

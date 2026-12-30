@@ -7,10 +7,11 @@
 ![sloptrap 终端演示](assets/demo.gif)
 
 ```bash
-# 1. 零风险扫描现有 git 提交历史，立即生成体检报告
+# 1. 免安装 5 秒审计提交历史
 npx sloptrap audit --commits 30
 
-# 2. 自动检测已安装的编程 Agent 并幂等挂载 Start/Stop 钩子
+# 2. 全局安装（10ms 持久钩子）并初始化
+npm i -g sloptrap
 sloptrap init
 ```
 
@@ -22,7 +23,7 @@ sloptrap init
 | **Codex CLI** | `.codex/hooks.json` | `UserPromptSubmit` | `Stop` | `{"decision":"block","reason":"..."}` |
 | **Cursor** | `.cursor/hooks.json` | `beforeSubmitPrompt` | `stop` | `{"followup_message":"..."}` |
 | **Gemini CLI** | `.gemini/settings.json` | `BeforeAgent` | `AfterAgent` | `{"decision":"deny","reason":"..."}` |
-| **OpenCode** | `.opencode/plugins/sloptrap.ts` | `chat.message` / `tool.execute.before` | `session.idle` | `exit 2` -> `client.session.prompt` |
+| **OpenCode** | `.opencode/plugins/sloptrap.ts` | `session.execution.started` | `session.execution.succeeded` | `exit 2` -> `ctx.session.prompt` |
 | **Git** | `.git/hooks/pre-commit` | — | `pre-commit` | `sloptrap check --staged` |
 
 ---
@@ -41,13 +42,17 @@ AI 编程 Agent 很少留下语法错误，但经常引入**静默缺陷**：空
 ## 安装
 
 ```bash
-# 直接运行（基于 sloptrap-<os>-<arch> optionalDependencies 原生二进制，无 postinstall 脚本）
+# 免安装 5 秒体检（零侵入）
 npx sloptrap audit --commits 30
+uvx sloptrap audit --commits 30
 
-# 全局安装
-npm install -g sloptrap         # Node.js >= 18
-uvx sloptrap audit --commits 30 # Python 原生 wheel（maturin）
-cargo install sloptrap          # 从源码编译（Rust 1.90+）
+# 全局安装以启用 10ms 持久钩子
+npm i -g sloptrap        # Node.js >= 18
+uv tool install sloptrap # Python 原生 wheel
+cargo install sloptrap   # 源码编译（Rust）
+
+# 在仓库中挂载 Start/Stop 钩子
+sloptrap init
 ```
 
 也可在 [GitHub Releases](https://github.com/MuhammadSadiyev/sloptrap/releases) 直接下载预编译二进制文件与 `SHA256SUMS.txt`（支持 Linux x64/arm64、macOS arm64/x64、Windows x64）。

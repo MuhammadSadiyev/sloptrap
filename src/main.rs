@@ -180,6 +180,9 @@ fn run_init_cmd(args: InitArgs) -> ExitCode {
             for line in summary.messages {
                 println!("{line}");
             }
+            for warn in summary.warnings {
+                eprintln!("{warn}");
+            }
             ExitCode::SUCCESS
         }
         Err(msg) => {
