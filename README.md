@@ -56,7 +56,7 @@ src/retry.ts:4 | SL001 | empty catch {} block | Handle, log, or rethrow the erro
 
 ## Rules
 
-Supports TypeScript/TSX, JavaScript/JSX, Python, Rust, and Go. Only lines changed in the diff are checked. Hooks block on `error` rules unless `--strict` is passed; `warn` rules are shown in `check` and `audit`.
+Supports TypeScript/TSX, JavaScript/JSX, Python, Rust, and Go. Only lines changed in the diff are checked. Hooks block on `error` rules by default (pass `--strict` to `sloptrap hook` to block on `warn` rules too, or promote a rule to `"error"` in `sloptrap.toml`); `warn` rules are shown in `check` and `audit`.
 
 | Rule | Default | Triggers on |
 |---|---|---|
@@ -99,7 +99,7 @@ Optional. Place `sloptrap.toml` at the repo root to override defaults (`protecte
 max_file_bytes = 524288
 max_line_len = 1000
 allow_commented_empty_catch = true
-hook_no_snapshot = "warn_only" # or "strict"
+hook_no_snapshot = "warn_only" # or "strict" (block even without a start snapshot)
 max_hook_blocks = 2
 exclude = ["vendor/**", "generated/**"]
 protected_paths = []           # e.g. ["migrations/**", "Cargo.lock"]
@@ -111,7 +111,7 @@ SL040 = "warn"
 
 ## Benchmarks
 
-Median of 5 runs on a 500-file repo (125 files each in TS, Python, Rust, and Go; 30 commits; 5 modified files), using [`scripts/bench_500.py`](scripts/bench_500.py) on GitHub Actions release builds:
+Written in Rust (~8 MB single binary). Median of 5 runs on a 500-file repo (125 files each in TS, Python, Rust, and Go; 30 commits; 5 modified files), using [`scripts/bench_500.py`](scripts/bench_500.py) on GitHub Actions release builds:
 
 | Command | Linux (`x86_64`) | macOS (`arm64`) | Windows (`x86_64`) |
 |---|---:|---:|---:|

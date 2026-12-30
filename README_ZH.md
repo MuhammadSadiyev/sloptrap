@@ -56,7 +56,7 @@ src/retry.ts:4 | SL001 | empty catch {} block | Handle, log, or rethrow the erro
 
 ## 规则
 
-支持 TypeScript/TSX、JavaScript/JSX、Python、Rust 和 Go，只检查 diff 中改动到的行。钩子默认只阻断 `error` 规则（加 `--strict` 才阻断 `warn`）；`warn` 规则会显示在 `check` 和 `audit` 输出中。
+支持 TypeScript/TSX、JavaScript/JSX、Python、Rust 和 Go，只检查 diff 中改动到的行。钩子默认只阻断 `error` 规则（在 `sloptrap hook` 中传 `--strict` 或在 `sloptrap.toml` 里把规则设为 `"error"` 也会阻断）；`warn` 规则会显示在 `check` 和 `audit` 输出中。
 
 | 规则 | 默认级别 | 触发条件 |
 |---|---|---|
@@ -99,7 +99,7 @@ sloptrap rules                        # 列出规则和默认级别
 max_file_bytes = 524288
 max_line_len = 1000
 allow_commented_empty_catch = true
-hook_no_snapshot = "warn_only" # 或 "strict"
+hook_no_snapshot = "warn_only" # 或 "strict"（没有 start 快照时也照常阻断）
 max_hook_blocks = 2
 exclude = ["vendor/**", "generated/**"]
 protected_paths = []           # 如 ["migrations/**", "Cargo.lock"]
@@ -111,7 +111,7 @@ SL040 = "warn"
 
 ## 基准测试
 
-在 500 个源文件仓库（TS、Python、Rust、Go 各 125 个文件；30 个提交；5 个改动文件）上通过 [`scripts/bench_500.py`](scripts/bench_500.py) 在 GitHub Actions release 构建上实测，取 5 次中位数：
+使用 Rust 编写（约 8 MB 单二进制）。在 500 个源文件仓库（TS、Python、Rust、Go 各 125 个文件；30 个提交；5 个改动文件）上通过 [`scripts/bench_500.py`](scripts/bench_500.py) 在 GitHub Actions release 构建上实测，取 5 次中位数：
 
 | 命令 | Linux (`x86_64`) | macOS (`arm64`) | Windows (`x86_64`) |
 |---|---:|---:|---:|
