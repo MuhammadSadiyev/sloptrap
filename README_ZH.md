@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/wordmark.svg" alt="sloptrap" width="280">
+  <img src="https://raw.githubusercontent.com/MuhammadSadiyev/sloptrap/main/assets/wordmark.svg" alt="sloptrap" width="280">
   <p>
     <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
   </p>
@@ -9,7 +9,7 @@
 
 这类改动往往能通过 `eslint`、`ruff` 和测试套件，因为代码还能编译、剩下的测试也是绿的。`sloptrap` 用 Tree-sitter 在本地解析修改前后的 diff（不调用 LLM，单次钩子约 10-30ms），发现问题后返回简短报错，让 Agent 先改好再结束。
 
-![sloptrap 终端演示](assets/demo.gif)
+![sloptrap 终端演示](https://raw.githubusercontent.com/MuhammadSadiyev/sloptrap/main/assets/demo.gif)
 
 ## 示例
 

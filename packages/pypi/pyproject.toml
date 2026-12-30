@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "sloptrap"
-version = "0.1.1"
+version = "0.1.2"
 description = "Catch common shortcuts in git diffs before your coding agent stops."
 readme = "../../README.md"
 license = { text = "MIT" }

@@ -152,7 +152,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
-            VERSION="0.1.1-dryrun"
+            VERSION="0.1.2-dryrun"
           fi
           node packages/npm/build-platform-pkgs.mjs "$VERSION" artifacts
           npm pack packages/npm/dist/root --dry-run

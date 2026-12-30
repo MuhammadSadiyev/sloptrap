@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/wordmark.svg" alt="sloptrap" width="280">
+  <img src="https://raw.githubusercontent.com/MuhammadSadiyev/sloptrap/main/assets/wordmark.svg" alt="sloptrap" width="280">
   <p>
     <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
   </p>
@@ -9,7 +9,7 @@
 
 Most of those slip past `eslint`, `ruff`, and test runners because the code still compiles and the remaining tests pass. `sloptrap` parses the before/after diff locally with Tree-sitter (no LLM calls, ~10-30ms per hook) and prints a short error so the agent has to fix the code before stopping.
 
-![sloptrap terminal demo](assets/demo.gif)
+![sloptrap terminal demo](https://raw.githubusercontent.com/MuhammadSadiyev/sloptrap/main/assets/demo.gif)
 
 ## Example
 

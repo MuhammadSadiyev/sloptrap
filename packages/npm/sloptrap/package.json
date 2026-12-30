@@ -1,6 +1,6 @@
 {
   "name": "sloptrap",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Catch common shortcuts in git diffs before your coding agent stops.",
   "license": "MIT",
   "repository": {
@@ -37,10 +37,10 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "sloptrap-linux-x64": "0.1.1",
-    "sloptrap-linux-arm64": "0.1.1",
-    "sloptrap-darwin-arm64": "0.1.1",
-    "sloptrap-darwin-x64": "0.1.1",
-    "@sloptrap/win32-x64": "0.1.1"
+    "sloptrap-linux-x64": "0.1.2",
+    "sloptrap-linux-arm64": "0.1.2",
+    "sloptrap-darwin-arm64": "0.1.2",
+    "sloptrap-darwin-x64": "0.1.2",
+    "@sloptrap/win32-x64": "0.1.2"
   }
 }

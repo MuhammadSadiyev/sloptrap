@@ -1,6 +1,6 @@
 [package]
 name = "sloptrap"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "MIT"
 description = "Catch common shortcuts in git diffs before your coding agent stops."
