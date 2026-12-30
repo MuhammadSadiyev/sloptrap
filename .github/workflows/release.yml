@@ -144,6 +144,7 @@ jobs:
           fi
           for pkgdir in packages/npm/dist/sloptrap-*; do
             npm publish "$pkgdir" --access public
+            sleep 5
           done
           npm publish packages/npm/dist/root --access public
 

@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MuhammadSadiyev/sloptrap.git"
+    "url": "git+https://github.com/MuhammadSadiyev/sloptrap.git"
   },
   "homepage": "https://github.com/MuhammadSadiyev/sloptrap",
   "bugs": {
@@ -41,6 +41,6 @@
     "sloptrap-linux-arm64": "0.1.0",
     "sloptrap-darwin-arm64": "0.1.0",
     "sloptrap-darwin-x64": "0.1.0",
-    "sloptrap-win32-x64": "0.1.0"
+    "@sloptrap/win32-x64": "0.1.0"
   }
 }

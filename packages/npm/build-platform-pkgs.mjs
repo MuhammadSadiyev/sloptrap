@@ -9,11 +9,11 @@ if (!version || !artifactsDir) {
 }
 
 const TARGETS = [
-  { pkg: "linux-x64", os: "linux", cpu: "x64", ext: "" },
-  { pkg: "linux-arm64", os: "linux", cpu: "arm64", ext: "" },
-  { pkg: "darwin-arm64", os: "darwin", cpu: "arm64", ext: "" },
-  { pkg: "darwin-x64", os: "darwin", cpu: "x64", ext: "" },
-  { pkg: "win32-x64", os: "win32", cpu: "x64", ext: ".exe" },
+  { pkg: "linux-x64", npmName: "sloptrap-linux-x64", os: "linux", cpu: "x64", ext: "" },
+  { pkg: "linux-arm64", npmName: "sloptrap-linux-arm64", os: "linux", cpu: "arm64", ext: "" },
+  { pkg: "darwin-arm64", npmName: "sloptrap-darwin-arm64", os: "darwin", cpu: "arm64", ext: "" },
+  { pkg: "darwin-x64", npmName: "sloptrap-darwin-x64", os: "darwin", cpu: "x64", ext: "" },
+  { pkg: "win32-x64", npmName: "@sloptrap/win32-x64", os: "win32", cpu: "x64", ext: ".exe" },
 ];
 
 const distRoot = path.resolve("packages/npm/dist");
@@ -34,13 +34,13 @@ for (const t of TARGETS) {
   fs.copyFileSync(repoLicense, path.join(pkgDir, "LICENSE"));
 
   const manifest = {
-    name: pkgName,
+    name: t.npmName,
     version,
     description: `Prebuilt sloptrap binary for ${t.os} (${t.cpu})`,
     license: "MIT",
     repository: {
       type: "git",
-      url: "https://github.com/MuhammadSadiyev/sloptrap.git",
+      url: "git+https://github.com/MuhammadSadiyev/sloptrap.git",
     },
     os: [t.os],
     cpu: [t.cpu],
