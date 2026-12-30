@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 #[command(
     name = "sloptrap",
     version,
-    about = "Stop AI coding agents from hiding errors, deleting test assertions, or adding @ts-ignore."
+    about = "Catch common shortcuts in git diffs before your coding agent stops."
 )]
 pub struct Cli {
     #[command(subcommand)]

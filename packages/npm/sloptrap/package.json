@@ -1,7 +1,7 @@
 {
   "name": "sloptrap",
   "version": "0.1.1",
-  "description": "Stop AI coding agents from hiding errors, deleting test assertions, or adding @ts-ignore.",
+  "description": "Catch common shortcuts in git diffs before your coding agent stops.",
   "license": "MIT",
   "repository": {
     "type": "git",

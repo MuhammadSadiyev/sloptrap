@@ -1,9 +1,5 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
-    <img src="assets/logo-light.svg" alt="sloptrap" width="280">
-  </picture>
+  <img src="assets/logo.svg" alt="sloptrap" width="280">
   <p>
     <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
   </p>
