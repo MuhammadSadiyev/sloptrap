@@ -1,25 +1,23 @@
 Output assets/demo.gif
 
 Set FontSize 15
-Set Width 960
-Set Height 540
-Set Padding 16
+Set Width 920
+Set Height 520
+Set Padding 20
 Set Theme "TokyoNight"
-Set TypingSpeed 28ms
+Set TypingSpeed 25ms
 
-# 1. Audit recent git history
+# Scene 1: Audit recent git history
 Type "sloptrap audit --commits 15"
 Enter
 Sleep 3s
 
-# 2. Wire agent hooks
+# Scene 2: Wire agent hooks + live check on uncommitted slop edits
 Ctrl+L
 Type "sloptrap init --agents claude,cursor,opencode"
 Enter
-Sleep 2.4s
+Sleep 1.8s
 
-# 3. Live blocking check on uncommitted slop edits
-Ctrl+L
-Type "sloptrap check --format agent"
+Type "sloptrap check"
 Enter
-Sleep 3.2s
+Sleep 3.4s

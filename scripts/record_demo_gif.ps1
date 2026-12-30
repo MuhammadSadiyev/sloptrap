@@ -18,6 +18,12 @@ public static class WinCap {
         public int Bottom;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT {
+        public int X;
+        public int Y;
+    }
+
     [DllImport("user32.dll")]
     public static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
 
@@ -30,11 +36,11 @@ public static class WinCap {
     [DllImport("user32.dll")]
     public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
-    [DllImport("dwmapi.dll")]
-    public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
+    [DllImport("user32.dll")]
+    public static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
 
     [DllImport("user32.dll")]
-    public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    public static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
 }
 "@
 
@@ -181,31 +187,30 @@ done
 prompt
 sleep 0.35
 
-# 1. Audit 15 real commits
+# Scene 1: Audit 15 real commits (command stays visible at row 1 on 24-row terminal)
 type_cmd "sloptrap audit --commits 15"
 sloptrap audit --commits 15
 echo "STEP1=$?" >> "__SH_LOG__"
-sleep 2.8
+sleep 3.0
 
-# 2. Wire hooks
+# Scene 2: Stack init + check on the same screen (zero wasted black space, zero line wraps)
 clear
 prompt
 sleep 0.2
 type_cmd "sloptrap init --agents claude,cursor,opencode"
 sloptrap init --agents claude,cursor,opencode
 echo "STEP2=$?" >> "__SH_LOG__"
-sleep 2.4
+sleep 1.8
 
-# 3. Live blocking agent check on uncommitted edits
-clear
+echo ""
 prompt
 sleep 0.2
-type_cmd "sloptrap check --format agent"
-sloptrap check --format agent
+type_cmd "sloptrap check"
+sloptrap check
 rc=$?
 echo "STEP3=$rc" >> "__SH_LOG__"
 printf "%b[exit %d]%b\n" "$RED" "$rc" "$RESET"
-sleep 3.0
+sleep 3.4
 
 touch "__DONE_FLAG__"
 sleep 0.4
@@ -228,19 +233,30 @@ sleep 0.4
     "-t", "sloptrap",
     "-o", "Title=sloptrap",
     "-o", "Font=`"Cascadia Mono`"",
-    "-o", "FontHeight=12",
-    "-o", "BackgroundColour=15,17,26",
-    "-o", "ForegroundColour=218,226,240",
+    "-o", "FontHeight=13",
+    "-o", "BackgroundColour=26,27,38",
+    "-o", "ForegroundColour=192,202,245",
+    "-o", "CursorColour=125,207,255",
+    "-o", "BoldBlack=86,95,137",
+    "-o", "Red=247,118,142",
+    "-o", "BoldRed=247,118,142",
+    "-o", "Green=158,206,106",
+    "-o", "BoldGreen=158,206,106",
+    "-o", "Yellow=224,175,104",
+    "-o", "BoldYellow=224,175,104",
+    "-o", "Blue=122,162,247",
+    "-o", "BoldBlue=122,162,247",
+    "-o", "Cyan=125,207,255",
+    "-o", "BoldCyan=125,207,255",
     "-o", "BoldAsFont=yes",
     "-o", "CursorType=block",
     "-o", "CursorBlinks=no",
-    "-o", "CursorColour=125,207,255",
     "-o", "Scrollbar=none",
-    "-o", "Padding=18",
+    "-o", "Padding=20",
     "-o", "Window=normal",
     "-o", "Locale=C",
     "-o", "Charset=UTF-8",
-    "-s", "114,22",
+    "-s", "104,24",
     "-p", "100,80",
     "-e", "/usr/bin/bash", "--noprofile", "--norc", (To-UnixPath $runShPath)
   )
@@ -270,23 +286,28 @@ sleep 0.4
   [void][WinCap]::SetForegroundWindow($hwnd)
   Start-Sleep -Milliseconds 600
 
-  $rect = New-Object WinCap+RECT
-  $hr = [WinCap]::DwmGetWindowAttribute($hwnd, 9, [ref]$rect, [System.Runtime.InteropServices.Marshal]::SizeOf([type][WinCap+RECT]))
-  if ($hr -ne 0) {
-    [void][WinCap]::GetWindowRect($hwnd, [ref]$rect)
+  # Capture pure dark terminal client area (no white Windows 11 title bar or border).
+  $crect = New-Object WinCap+RECT
+  if (-not [WinCap]::GetClientRect($hwnd, [ref]$crect)) {
+    throw "GetClientRect failed"
+  }
+  $pt = New-Object WinCap+POINT
+  $pt.X = 0
+  $pt.Y = 0
+  if (-not [WinCap]::ClientToScreen($hwnd, [ref]$pt)) {
+    throw "ClientToScreen failed"
   }
 
-  # Capture pure terminal interior + crisp thin edge (crop OS title bar: +48px physical on 1.75x DPI).
-  $x = $rect.Left + 2
-  $y = $rect.Top + 2
-  $w = $rect.Right - $rect.Left - 4
-  $h = $rect.Bottom - $rect.Top - 4
+  $x = $pt.X
+  $y = $pt.Y
+  $w = $crect.Right - $crect.Left
+  $h = $crect.Bottom - $crect.Top
   if ($w % 2 -ne 0) { $w -= 1 }
   if ($h % 2 -ne 0) { $h -= 1 }
   if ($w -lt 200 -or $h -lt 100) {
-    throw "Invalid captured window size: ${w}x${h}"
+    throw "Invalid captured client size: ${w}x${h}"
   }
-  Write-Host "Capturing real TOPMOST mintty window: ${w}x${h} at (${x},${y})"
+  Write-Host "Capturing pure mintty client area (no title bar): ${w}x${h} at (${x},${y})"
 
   $mkv = Join-Path $tmp "demo.mkv"
   $ffArgs = @(
