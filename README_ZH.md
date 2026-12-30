@@ -1,6 +1,13 @@
-# sloptrap
-
-[English](README.md) | [简体中文](README_ZH.md)
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img src="assets/logo-light.svg" alt="sloptrap" width="280">
+  </picture>
+  <p>
+    <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
+  </p>
+</div>
 
 `sloptrap` 是一个本地 git diff 检查工具，用于 Claude Code、Cursor、Codex、Gemini CLI 和 OpenCode 等编程 Agent。它挂在 Agent 每轮结束时的钩子上，拦截那些让构建表面变绿但没真正修好问题的改动：空 `catch {}`、被删掉的测试断言、给失败测试加 `.skip`、`todo!()` 占位，或者 `@ts-ignore` / `# noqa`。
 

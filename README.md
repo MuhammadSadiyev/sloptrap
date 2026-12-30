@@ -1,6 +1,13 @@
-# sloptrap
-
-[English](README.md) | [简体中文](README_ZH.md)
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img src="assets/logo-light.svg" alt="sloptrap" width="280">
+  </picture>
+  <p>
+    <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
+  </p>
+</div>
 
 `sloptrap` is a local git-diff checker for coding agents (Claude Code, Cursor, Codex, Gemini CLI, OpenCode). It hooks into the end of an agent's turn and blocks shortcuts that make a build look green without fixing the bug: empty `catch {}` blocks, deleted test assertions, `.skip` added to failing tests, `todo!()` stubs, or `@ts-ignore` / `# noqa`.
 
