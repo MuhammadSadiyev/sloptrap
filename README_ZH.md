@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="sloptrap" width="280">
+  <img src="assets/wordmark.svg" alt="sloptrap" width="280">
   <p>
     <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
   </p>
@@ -10,6 +10,30 @@
 这类改动往往能通过 `eslint`、`ruff` 和测试套件，因为代码还能编译、剩下的测试也是绿的。`sloptrap` 用 Tree-sitter 在本地解析修改前后的 diff（不调用 LLM，单次钩子约 10-30ms），发现问题后返回简短报错，让 Agent 先改好再结束。
 
 ![sloptrap 终端演示](assets/demo.gif)
+
+## 示例
+
+假设你让 Agent 修复一个失败的测试，它为了让 `npm test` 变绿做了如下改动：
+
+```diff
+  test('verifies expired token', () => {
+-   const res = verifyToken(expired);
+-   expect(res.ok).toBe(false);
+-   expect(res.error).toBe('expired');
++   try {
++     verifyToken(expired);
++   } catch {}
+  });
+```
+
+没有 `sloptrap` 时，`npm test` 退出码为 `0`，`eslint` 也能通过，Agent 会直接汇报“已修复”。如果你在 Review 时没逐行盯住这个 diff，失效的鉴权逻辑就会在没有真正测试的情况下被合并。
+
+装了 `sloptrap` 后，停止钩子会在回合结束前同时拦下被删掉的断言（`SL013`）和空 `catch {}`（`SL001`），把报错直接退回给 Agent 去修：
+
+```text
+src/auth.test.ts:1 | SL013 | assertions 2 -> 0 in test 'verifies expired token' | Restore assertions or replace them with an explicit assert/expect/verify/check helper
+src/auth.test.ts:4 | SL001 | empty catch {} block | Handle, log, or rethrow the error instead of swallowing it
+```
 
 ## 开始使用
 
@@ -49,13 +73,6 @@ cargo install sloptrap     # Rust
 | Git | `.git/hooks/pre-commit` | `pre-commit`（`check --staged`） |
 
 回合开始时，`sloptrap` 会先给工作区里已有的未提交改动拍快照，所以 Agent 结束时不会误报你原本写到一半的代码。如果同一个报错重复出现，或者单轮被拦截达到 `max_hook_blocks` 次（默认 `2`），钩子会停止阻断并往 `stderr` 打印提示，避免陷入死循环。不在 git 仓库里或遇到内部异常时默认放行。
-
-触发阻断时，Agent 收到的格式为每条错误一行：
-
-```text
-src/auth.test.ts:4 | SL013 | assertions 2 -> 0 in test 'verifies token' | Restore assertions or replace them with an explicit assert/expect/verify/check helper
-src/retry.ts:4 | SL001 | empty catch {} block | Handle, log, or rethrow the error instead of swallowing it
-```
 
 ## 规则
 

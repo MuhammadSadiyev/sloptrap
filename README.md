@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="sloptrap" width="280">
+  <img src="assets/wordmark.svg" alt="sloptrap" width="280">
   <p>
     <a href="README.md">English</a> | <a href="README_ZH.md">简体中文</a>
   </p>
@@ -10,6 +10,30 @@
 Most of those slip past `eslint`, `ruff`, and test runners because the code still compiles and the remaining tests pass. `sloptrap` parses the before/after diff locally with Tree-sitter (no LLM calls, ~10-30ms per hook) and prints a short error so the agent has to fix the code before stopping.
 
 ![sloptrap terminal demo](assets/demo.gif)
+
+## Example
+
+Suppose you ask an agent to fix a failing test, and it makes `npm test` pass like this:
+
+```diff
+  test('verifies expired token', () => {
+-   const res = verifyToken(expired);
+-   expect(res.ok).toBe(false);
+-   expect(res.error).toBe('expired');
++   try {
++     verifyToken(expired);
++   } catch {}
+  });
+```
+
+Without `sloptrap`, `npm test` exits `0`, `eslint` passes, and the agent reports the task done. Unless you catch the edit by hand in review, the broken auth check ships with no real test.
+
+With `sloptrap`, the stop hook flags both the deleted assertions (`SL013`) and the empty `catch {}` (`SL001`) before the turn ends, and sends this back so the agent has to fix the code:
+
+```text
+src/auth.test.ts:1 | SL013 | assertions 2 -> 0 in test 'verifies expired token' | Restore assertions or replace them with an explicit assert/expect/verify/check helper
+src/auth.test.ts:4 | SL001 | empty catch {} block | Handle, log, or rethrow the error instead of swallowing it
+```
 
 ## Getting started
 
@@ -49,13 +73,6 @@ cargo install sloptrap     # Rust
 | Git | `.git/hooks/pre-commit` | `pre-commit` (`check --staged`) |
 
 When a prompt starts, `sloptrap` snapshots any uncommitted edits already in the working tree, so your own WIP isn't flagged when the agent finishes. If the same error repeats or a turn hits `max_hook_blocks` (default `2`), it stops blocking and prints a note to `stderr` instead of looping. Outside a git repo, or on an internal error, hooks fail open.
-
-When a stop hook blocks, the agent sees one line per error:
-
-```text
-src/auth.test.ts:4 | SL013 | assertions 2 -> 0 in test 'verifies token' | Restore assertions or replace them with an explicit assert/expect/verify/check helper
-src/retry.ts:4 | SL001 | empty catch {} block | Handle, log, or rethrow the error instead of swallowing it
-```
 
 ## Rules
 
